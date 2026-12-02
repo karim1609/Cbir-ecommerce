@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "apps.orders",
     "apps.reviews",
     "apps.search",
+    "apps.image_processing",
 ]
 
 MIDDLEWARE = [
