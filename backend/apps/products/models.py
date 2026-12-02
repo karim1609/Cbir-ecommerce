@@ -1,7 +1,11 @@
-from django.db import models ,transaction
+from django.core.exceptions import ValidationError
+from django.db import models, transaction
+import uuid
+from pathlib import Path
 
 
 class Product(models.Model):
+    external_id = models.PositiveIntegerField(unique=True, null=True, blank=True)
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=220, unique=True)
     description = models.TextField(blank=True)
@@ -33,10 +37,6 @@ class Product(models.Model):
         return self.name
 
 
-import uuid
-from pathlib import Path
-
-
 def product_image_path(instance, filename):
     ext = Path(filename).suffix.lower()
     return f"products/{instance.product_id}/{uuid.uuid4().hex}{ext}"
@@ -63,6 +63,21 @@ class ProductImage(models.Model):
                 name="one_primary_image_per_product",
             ),
         ]
+
+    def clean(self):
+        super().clean()
+        if self.image and getattr(self.image, "_file", None) is not None:
+            from apps.image_processing.exceptions import InvalidImageError
+            from apps.image_processing.services.preprocessing import ImagePreprocessor
+
+            try:
+                ImagePreprocessor().validate_and_load(
+                    self.image,
+                    enforce_size_limit=True,
+                    enforce_format=True,
+                )
+            except InvalidImageError as exc:
+                raise ValidationError({"image": str(exc)}) from exc
 
     def save(self, *args, **kwargs):
         with transaction.atomic():
