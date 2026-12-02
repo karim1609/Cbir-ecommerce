@@ -1,51 +1,98 @@
+import axios from 'axios';
 import apiClient from './api';
-import type { SearchResponse, Product, PaginatedResponse } from '../types';
+import type { SearchResponse, Product, PaginatedResponse, SearchResult } from '../types';
 import { mockProducts } from '../utils/mockData';
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+interface BackendSearchHit {
+  rank: number;
+  product_id: number;
+  name: string;
+  slug: string;
+  price: string | number;
+  image: string;
+  image_url: string;
+  similarity: number;
+  similarity_score: number;
+  product?: Product;
 }
 
-export async function searchByImage(imageFile: File): Promise<SearchResponse> {
-  // Simulates ResNet50 deep learning extraction & cosine similarity matching
-  await delay(1500);
+interface BackendImageSearchResponse {
+  model: string;
+  embedding_dim: number;
+  search_time: number;
+  count: number;
+  query_image: {
+    filename: string;
+    format: string;
+    width: number;
+    height: number;
+    size_bytes: number;
+  };
+  results: BackendSearchHit[];
+}
 
-  const scores = [0.962, 0.914, 0.878, 0.825, 0.771, 0.718, 0.655, 0.589];
+export async function searchByImage(imageFile: File, limit = 5): Promise<SearchResponse> {
+  const formData = new FormData();
+  formData.append('image', imageFile);
+  formData.append('limit', String(limit));
 
   try {
-    // Fetch real products from the database for the results
-    const response = await apiClient.get<PaginatedResponse<Product>>('/products/', {
-      params: { pageSize: 8 },
-    });
-    const realProducts = response.data.results;
-    if (realProducts && realProducts.length > 0) {
-      return {
-        queryImage: URL.createObjectURL(imageFile),
-        results: realProducts.map((product, index) => ({
-          product,
-          similarityScore: scores[index] ?? 0.5,
-          rank: index + 1,
-        })),
-        totalFound: realProducts.length,
-        searchTime: 1.18,
-      };
-    }
-  } catch (e) {
-    console.warn('Could not query real products for visual search, using fallback:', e);
-  }
+    const response = await apiClient.post<BackendImageSearchResponse>(
+      '/search/image/',
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+        timeout: 60000,
+      },
+    );
 
-  // Fallback
-  const shuffled = [...mockProducts].sort(() => Math.random() - 0.5).slice(0, 8);
-  return {
-    queryImage: URL.createObjectURL(imageFile),
-    results: shuffled.map((product, index) => ({
-      product,
-      similarityScore: scores[index],
-      rank: index + 1,
-    })),
-    totalFound: 8,
-    searchTime: 1.24,
-  };
+    const data = response.data;
+    const mappedResults: SearchResult[] = (data.results ?? []).map((hit, index) => {
+      const product: Product = hit.product ?? {
+        id: hit.product_id,
+        name: hit.name,
+        slug: hit.slug,
+        description: '',
+        price: Number(hit.price),
+        category: { id: 0, name: 'Catalog', slug: 'catalog', description: '', image: hit.image_url, productCount: 0 },
+        images: [{ id: hit.product_id, url: hit.image_url || hit.image, alt: hit.name, isPrimary: true }],
+        rating: 4.5,
+        reviewCount: 0,
+        inStock: true,
+        stockCount: 1,
+        tags: [],
+        brand: '',
+        isFeatured: false,
+        isTrending: false,
+        createdAt: new Date().toISOString(),
+      };
+
+      return {
+        product,
+        similarityScore: Number(hit.similarity_score ?? hit.similarity ?? 0),
+        rank: hit.rank ?? index + 1,
+      };
+    });
+
+    return {
+      queryImage: URL.createObjectURL(imageFile),
+      results: mappedResults,
+      totalFound: data.count ?? mappedResults.length,
+      searchTime: data.search_time ?? 0,
+    };
+  } catch (err) {
+    if (axios.isAxiosError(err)) {
+      const respData = err.response?.data as Record<string, unknown> | undefined;
+      const detail =
+        (typeof respData?.detail === 'string' && respData.detail) ||
+        (Array.isArray(respData?.image) && String(respData.image[0])) ||
+        err.message;
+      throw new Error(detail || 'Visual search request failed.');
+    }
+    throw err instanceof Error ? err : new Error('Visual search request failed.');
+  }
 }
 
 export async function searchByText(query: string): Promise<Product[]> {
