@@ -1,7 +1,9 @@
-
 services:
   db:
-    image: postgres:17-alpine
+    build:
+      context: ./database
+      dockerfile: Dockerfile
+    image: cbir-ecommerce-postgres:17-pgvector
     container_name: cbir-postgres
     restart: unless-stopped
     environment:
@@ -10,6 +12,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
     ports:
       - "5432:5432"
     healthcheck:
@@ -28,6 +31,7 @@ services:
     volumes:
       - ./backend:/app
       - media_data:/app/media
+      - hf_cache:/root/.cache/huggingface
     ports:
       - "8000:8000"
     env_file:
@@ -35,6 +39,9 @@ services:
     environment:
       DB_HOST: db
       DB_PORT: 5432
+      HF_HOME: /root/.cache/huggingface
+      DINOV2_MODEL_ID: ${DINOV2_MODEL_ID:-facebook/dinov2-small}
+      CBIR_DEVICE: ${CBIR_DEVICE:-auto}
     depends_on:
       db:
         condition: service_healthy
@@ -58,4 +65,5 @@ services:
 volumes:
   postgres_data:
   media_data:
+  hf_cache:
   frontend_node_modules:
