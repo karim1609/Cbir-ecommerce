@@ -1,0 +1,11 @@
+# Optional NVIDIA GPU override for systems with NVIDIA Container Toolkit / WSL2 GPU passthrough.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+services:
+  backend:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
