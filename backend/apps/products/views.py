@@ -28,14 +28,16 @@ class ProductListView(generics.ListAPIView):
         if category_slug:
             queryset = queryset.filter(category__slug=category_slug)
 
-        # Search filter
-        search_query = params.get("search")
+        # Search filter (supports multi-word matching across name, brand, description, category)
+        search_query = (params.get("search") or "").strip()
         if search_query:
-            queryset = queryset.filter(
-                Q(name__icontains=search_query)
-                | Q(brand__icontains=search_query)
-                | Q(description__icontains=search_query)
-            )
+            for token in search_query.split():
+                queryset = queryset.filter(
+                    Q(name__icontains=token)
+                    | Q(brand__icontains=token)
+                    | Q(description__icontains=token)
+                    | Q(category__name__icontains=token)
+                )
 
         # Price range
         min_price = params.get("minPrice") or params.get("min_price")
@@ -65,6 +67,8 @@ class ProductListView(generics.ListAPIView):
             queryset = queryset.order_by("-price")
         elif sort_by == "name":
             queryset = queryset.order_by("name")
+        elif sort_by == "name_desc":
+            queryset = queryset.order_by("-name")
         else:
             # Default newest
             queryset = queryset.order_by("-created_at", "id")
