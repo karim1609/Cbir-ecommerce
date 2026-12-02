@@ -4,7 +4,7 @@
 
 A full-stack e-commerce platform that allows users to search for products using images instead of traditional text-based queries.
 
-The system uses **Deep Learning and Content-Based Image Retrieval (CBIR)** to analyze uploaded images, extract visual features using a pretrained **ResNet50** model, and retrieve visually similar products from the product catalog.
+The system uses **Deep Learning and Content-Based Image Retrieval (CBIR)** to analyze uploaded images, extract visual features using a pretrained **DINOv2 ViT-S/14 (`facebook/dinov2-small`)** Vision Transformer model, and retrieve visually similar products from the product catalog.
 
 The application combines modern web development, computer vision, image retrieval, and containerization technologies.
 
@@ -19,7 +19,7 @@ The application combines modern web development, computer vision, image retrieva
 5. [System Architecture](#-system-architecture)
 6. [Project Structure](#-project-structure)
 7. [CBIR Workflow](#-cbir-workflow)
-8. [ResNet50 Feature Extraction](#-resnet50-feature-extraction)
+8. [DINOv2 Feature Extraction](#-dinov2-feature-extraction)
 9. [Similarity Calculation and Retrieval](#-similarity-calculation-and-retrieval)
 10. [Database Design](#-database-design)
 11. [Frontend and Backend Communication](#-frontend-and-backend-communication)
@@ -42,9 +42,9 @@ This project addresses that limitation through **Content-Based Image Retrieval (
 
 Users can upload an image of a product, and the system analyzes its visual content to identify and retrieve similar products from the catalog.
 
-Unlike traditional CBIR approaches based exclusively on manually designed color, texture, and shape descriptors, this project uses a pretrained deep convolutional neural network: **ResNet50**.
+Unlike traditional CBIR approaches based exclusively on manually designed color, texture, and shape descriptors, this project uses a pretrained self-supervised Vision Transformer: **DINOv2 ViT-S/14 (`facebook/dinov2-small`)**.
 
-ResNet50 extracts high-level visual representations from images. These representations are converted into numerical feature vectors that can be compared to identify visually similar products.
+DINOv2 extracts high-level visual representations from its **384-dimensional CLS token** (`outputs.last_hidden_state[:, 0, :]`). These L2-normalized embeddings are stored in PostgreSQL (`pgvector`) and compared using cosine similarity to identify visually similar products.
 
 The platform combines:
 
@@ -62,13 +62,13 @@ The main objectives are:
 
 1. Develop a complete e-commerce platform.
 2. Implement image-based product search.
-3. Use a pretrained ResNet50 model for visual feature extraction.
-4. Preprocess images using OpenCV and Pillow.
-5. Represent product images as numerical feature vectors.
-6. Calculate similarity between uploaded images and catalog images.
-7. Retrieve and rank the most visually similar products.
+3. Use a pretrained DINOv2 ViT-S/14 (`facebook/dinov2-small`) model for visual feature extraction.
+4. Validate and preprocess images using Pillow, OpenCV, and Hugging Face `AutoImageProcessor`.
+5. Represent product images as L2-normalized 384-dimensional CLS-token embeddings.
+6. Calculate cosine similarity between uploaded images and catalog embeddings.
+7. Retrieve and rank the most visually similar products (default `TOP_K = 5`).
 8. Provide a responsive and intuitive user interface.
-9. Store application data and extracted image features using PostgreSQL.
+9. Store application data and 384-D vector embeddings using PostgreSQL + `pgvector`.
 10. Deploy the application using Docker and Docker Compose.
 11. Evaluate the retrieval system using information retrieval metrics.
 
@@ -92,9 +92,9 @@ The main objectives are:
 
 - Upload an image to search for similar products.
 - Image validation and preprocessing.
-- Deep feature extraction using ResNet50.
-- Numerical feature vector generation.
-- Feature storage.
+- Deep feature extraction using DINOv2 ViT-S/14 (`facebook/dinov2-small`).
+- L2-normalized 384-D CLS-token embedding generation.
+- Persistent vector storage in PostgreSQL (`pgvector` `vector(384)`).
 - Image similarity calculation.
 - Ranking of retrieved products.
 - Display of visually similar products.
@@ -131,31 +131,31 @@ The main objectives are:
 | Django | Backend framework and business logic |
 | Django REST Framework | REST API development |
 | Django ORM | Database operations |
-| Pillow | Image loading and manipulation |
-| OpenCV | Image preprocessing |
-| NumPy | Numerical computations |
-| scikit-learn | Similarity calculations and retrieval utilities |
+| Pillow | Image validation, loading, EXIF normalization, and RGB conversion |
+| OpenCV (`opencv-python-headless`) | Secondary raster integrity verification |
+| NumPy | L2 vector normalization and cosine similarity fallback |
+| `pgvector` | PostgreSQL vector storage and database-side cosine similarity |
 
 ### Computer Vision and Deep Learning
 
 | Technology | Purpose |
 |---|---|
-| TensorFlow / Keras | Deep learning framework |
-| ResNet50 | Pretrained CNN for feature extraction |
-| OpenCV | Image preprocessing |
-| Pillow | Image loading and format conversion |
-| NumPy | Feature vector representation |
+| PyTorch | Deep learning inference runtime (GPU CUDA / CPU fallback) |
+| Hugging Face Transformers | `AutoImageProcessor` & `AutoModel` loading for `facebook/dinov2-small` |
+| DINOv2 ViT-S/14 | Pretrained self-supervised Vision Transformer feature extractor |
+| Pillow & OpenCV | Image validation and RGB preprocessing |
+| NumPy | Vector normalization and similarity calculations |
 
-**Selected feature extraction model: ResNet50**
+**Selected feature extraction model: DINOv2 ViT-S/14 (`facebook/dinov2-small`)**
 
-ResNet50 will be used as the primary pretrained convolutional neural network. Its classification head will be removed, and Global Average Pooling will be used to obtain a **2048-dimensional feature vector** for each image.
+DINOv2 ViT-S/14 is used as a frozen pretrained feature extractor loaded once per backend process. Inference runs inside `torch.inference_mode()`, extracting the **384-dimensional CLS token** (`outputs.last_hidden_state[:, 0, :]`) and L2-normalizing it for cosine similarity retrieval.
 
 ### Database
 
 | Technology | Purpose |
 |---|---|
-| PostgreSQL | Relational database |
-| Django Migrations | Database schema management |
+| PostgreSQL 17 + `pgvector` | Relational database and `vector(384)` similarity queries |
+| Django Migrations | Schema and `pgvector` extension management |
 
 ### DevOps and Development Tools
 
@@ -198,16 +198,17 @@ React is responsible for the presentation layer, while Django implements the bac
              |           |     IMAGE PROCESSING
              |           |           |
              |           |           v
-             |           |        OPENCV
+             |           |     PILLOW / PROCESSOR
              |           |           |
              |           |           v
-             |           |        RESNET50
+             |           |     DINOV2 ViT-S/14
+             |           |    (CLS Token 384-D)
              |           |           |
              |           |           v
-             |           |    FEATURE VECTORS
+             |           |    L2-NORMALIZED VECTOR
              |           |           |
              |           |           v
-             |           |    SIMILARITY SEARCH
+             |           |   PGVECTOR SIMILARITY
              |           |           |
              +-----------+-----------+
                          |
@@ -237,26 +238,22 @@ React is responsible for the presentation layer, while Django implements the bac
 - Manage products and orders.
 - Receive and validate uploaded images.
 - Execute the CBIR pipeline.
-- Communicate with ResNet50.
-- Calculate image similarities.
-- Retrieve and rank matching products.
+- Run inference with DINOv2 ViT-S/14 (`facebook/dinov2-small`).
+- Calculate cosine similarity via PostgreSQL `pgvector` (with NumPy fallback).
+- Retrieve and rank matching products (`TOP_K = 5` by default).
 - Return results through REST API responses.
 
-**Image Processing — ResNet50 + OpenCV**
+**Image Processing — DINOv2 + AutoImageProcessor + Pillow**
 
-- Preprocess uploaded images.
-- Extract deep visual features.
-- Generate 2048-dimensional feature vectors.
-- Compare image representations.
-- Support visual product retrieval.
+- Validate uploaded and catalogue images.
+- Convert RGB, grayscale, and RGBA images consistently to RGB.
+- Extract 384-dimensional CLS-token embeddings using `facebook/dinov2-small`.
+- L2-normalize vectors for cosine similarity search.
 
-**Database — PostgreSQL**
+**Database — PostgreSQL + pgvector**
 
-- Store user information.
-- Store product information.
-- Store categories and orders.
-- Store image metadata.
-- Store extracted feature vectors.
+- Store user information, products, categories, orders, and image metadata.
+- Store extracted 384-D embeddings in `ImageFeature` (`vector(384)`).
 
 ---
 
@@ -366,16 +363,17 @@ cbir-ecommerce/
 | `cart` | Shopping cart management |
 | `orders` | Order processing |
 | `search` | Image-based search API endpoints |
-| `image_processing` | Image preprocessing and ResNet50 feature extraction |
+| `image_processing` | Image validation, DINOv2 feature extraction, `ImageFeature` model, indexing & retrieval |
 
 ### Image Processing Services
 
 | File | Responsibility |
 |---|---|
-| `preprocessing.py` | Resize, normalize and prepare images |
-| `feature_extractor.py` | Load ResNet50 and extract image features |
-| `similarity.py` | Calculate similarity between feature vectors |
-| `retrieval.py` | Retrieve and rank the most similar products |
+| `preprocessing.py` | Validate uploads, convert RGB/grayscale/RGBA, wrap DINOv2 `AutoImageProcessor` |
+| `feature_extractor.py` | Singleton loader for `facebook/dinov2-small` (GPU/CPU), 384-D CLS extraction & L2 norm |
+| `similarity.py` | Vector L2 normalization and cosine similarity utilities |
+| `retrieval.py` | Top-K retrieval via PostgreSQL `pgvector` `CosineDistance` with NumPy fallback |
+| `indexing.py` | Single & batched catalogue image indexing + checksum deduplication |
 
 The CBIR engine is implemented inside Django as a dedicated application. React does not execute the deep learning model; it sends images to Django and displays the returned results.
 
@@ -400,128 +398,105 @@ Product images are uploaded and associated with their corresponding products.
 
 **2. Image Preprocessing**
 
-Each image is prepared for ResNet50:
+Each image passes through the shared `ImagePreprocessor` and official DINOv2 `AutoImageProcessor`:
 
-- Validate image format.
-- Convert to RGB.
-- Resize to 224 × 224 pixels.
-- Apply the appropriate ResNet50 preprocessing function.
+- Validate image format (JPEG, PNG, WebP) and check file integrity.
+- Normalize EXIF orientation and convert RGB, grayscale, and RGBA (white background composite) cleanly to RGB.
+- Apply `AutoImageProcessor.from_pretrained("facebook/dinov2-small")` for official resizing, center cropping, and ImageNet normalization.
 
 **3. Feature Extraction**
 
-The processed image is passed through the pretrained ResNet50 network.
+The processed image tensor is passed through pretrained **DINOv2 ViT-S/14 (`facebook/dinov2-small`)** inside `torch.inference_mode()`.
 
-The classification layer is removed, and Global Average Pooling produces a 2048-dimensional feature vector.
+The CLS token embedding (`outputs.last_hidden_state[:, 0, :]`) produces a **384-dimensional feature vector**, which is L2-normalized.
 
 **4. Feature Storage**
 
-The extracted vector is associated with the corresponding product image and stored for future retrieval.
+The normalized 384-D embedding is saved in PostgreSQL (`image_processing_imagefeature`, `vector(384)`) alongside `model_id`, `embedding_dim`, `preprocessing_version`, `image_checksum`, and `extracted_at`.
+
+To index existing catalogue images in batches:
+
+```bash
+docker compose exec backend python manage.py index_product_images
+# Or rebuild all embeddings from scratch:
+docker compose exec backend python manage.py index_product_images --rebuild
+```
 
 ### Stage 2 — User Image Retrieval
 
 **1. Image Upload**
 
-The user uploads an image through the React interface.
-
-The image is transmitted to Django using HTTP multipart/form-data.
+The user uploads an image through the React interface (`POST /api/search/image/` using `multipart/form-data`).
 
 **2. Image Preprocessing**
 
-Django validates and prepares the uploaded image using the same preprocessing pipeline used for catalog images.
+Django validates and prepares the uploaded image using the exact same `ImagePreprocessor` + DINOv2 `AutoImageProcessor` pipeline used for catalog images.
 
 **3. Feature Extraction**
 
-ResNet50 extracts the uploaded image's 2048-dimensional feature vector.
+The process-wide singleton `DINOv2FeatureExtractor` extracts the query image's L2-normalized 384-dimensional CLS-token embedding.
 
 **4. Similarity Calculation**
 
-The query feature vector is compared against the previously extracted catalog feature vectors.
+PostgreSQL `pgvector` computes `CosineDistance` against stored catalog embeddings (with automatic NumPy cosine similarity fallback if needed).
 
 **5. Ranking**
 
-Products are ranked according to their visual similarity to the uploaded image.
+Distinct active products are deduplicated and ranked in descending order of cosine similarity (`TOP_K = 5` by default).
 
 **6. Result Visualization**
 
-Django returns the most similar products to React, which displays:
-
-- Product image.
-- Product name.
-- Price.
-- Similarity score.
-- Product details.
+Django returns query image metadata, similarity scores, rankings, and product details to React.
 
 ---
 
-## 🧠 ResNet50 Feature Extraction
+## 🧠 DINOv2 Feature Extraction
 
-ResNet50 is the selected deep learning architecture for the CBIR system.
+**DINOv2 ViT-S/14 (`facebook/dinov2-small`)** is a self-supervised Vision Transformer trained by Meta AI Research. Unlike supervised CNN classifiers, DINOv2 learns fine-grained visual geometry, texture, shape, and semantic correspondence without task-specific label bias.
 
-It is a pretrained Convolutional Neural Network (CNN) based on residual learning.
+### Why DINOv2 ViT-S/14?
 
-Instead of manually defining color, texture, and shape descriptors, ResNet50 learns visual representations from image data.
-
-### Why ResNet50?
-
-- It is a well-established pretrained CNN architecture.
-- It extracts high-level visual characteristics.
-- Its residual connections help train deep neural networks.
-- It can be used as a feature extractor without training a complete classification model.
-- It produces fixed-length feature representations suitable for image comparison.
+- Strong zero-shot visual similarity retrieval performance across diverse e-commerce categories.
+- Compact **384-dimensional** embeddings (over 5× smaller and faster to store/index than 2048-D vectors).
+- Official `AutoImageProcessor` and `AutoModel` integration via Hugging Face Transformers.
+- Runs efficiently on both NVIDIA GPUs (CUDA) and standard CPUs with automatic device fallback.
 
 ### Feature Extraction Architecture
-
-The project will use ResNet50 with its original classification head removed.
 
 ```text
              INPUT IMAGE
                   |
                   v
-         IMAGE PREPROCESSING
+   PILLOW VALIDATION & RGB CONVERSION
                   |
                   v
-             RESNET50
-          (Pretrained CNN)
+    DINOv2 AutoImageProcessor
+   (Official Resize/Crop/Normalize)
                   |
                   v
-         CONVOLUTIONAL LAYERS
+        DINOv2 ViT-S/14 Model
+      (facebook/dinov2-small)
                   |
                   v
-       GLOBAL AVERAGE POOLING
+    CLS TOKEN: last_hidden_state[:, 0, :]
                   |
                   v
-       2048-D FEATURE VECTOR
+     L2-NORMALIZED 384-D VECTOR
                   |
                   v
-          SIMILARITY SEARCH
+   PGVECTOR COSINE SIMILARITY SEARCH
 ```
 
-### Feature Vector
-
-With Global Average Pooling, ResNet50 produces a vector containing 2048 numerical values for each image.
-
-Example:
+### Feature Vector Shape & Normalization
 
 ```python
-feature_vector = model.predict(preprocessed_image)
+with torch.inference_mode():
+    outputs = model(**inputs)
+    cls_embedding = outputs.last_hidden_state[:, 0, :]
 
-print(feature_vector.shape)
-
-# Expected shape: (1, 2048)
+# Converted to float32 NumPy array and L2-normalized:
+# Expected shape: (384,), norm: 1.0
 ```
-
-The extracted feature vector represents the visual characteristics learned by the network.
-
-The vector can then be stored and compared with other image representations.
-
-### Important Implementation Details
-
-- Use the same preprocessing pipeline for catalog and query images.
-- Use the pretrained ResNet50 weights.
-- Remove the classification head.
-- Apply Global Average Pooling.
-- Keep the feature extractor consistent during indexing and searching.
-- Consider feature normalization before similarity calculations.
 
 ---
 
@@ -529,7 +504,7 @@ The vector can then be stored and compared with other image representations.
 
 After extracting feature vectors, the system needs to compare them.
 
-Each product image is represented by a 2048-dimensional vector.
+Each product image is represented by an L2-normalized **384-dimensional** DINOv2 vector.
 
 The uploaded query image also produces a vector with the same dimensions.
 
@@ -569,17 +544,17 @@ Cosine similarity will be the initial comparison method. Other metrics can be te
 UPLOADED IMAGE
        |
        v
- RESNET50 FEATURE
+ DINOv2 ViT-S/14
        |
        v
- QUERY VECTOR
+ 384-D QUERY VECTOR
        |
        v
-COMPARE WITH CATALOG
-   FEATURE VECTORS
+PGVECTOR COSINE SEARCH
+  (CATALOG VECTORS)
        |
        v
-SIMILARITY SCORES
+ SIMILARITY SCORES
        |
        v
    SORT RESULTS
@@ -588,9 +563,7 @@ SIMILARITY SCORES
     TOP 5 MATCHES
 ```
 
-The initial implementation will retrieve the top 5 most similar products.
-
-For larger catalogs, FAISS can be introduced to accelerate nearest-neighbor search.
+The retrieval implementation returns the top 5 (`TOP_K = 5`) most visually similar distinct products by default.
 
 ---
 
@@ -608,7 +581,7 @@ Django ORM will manage database models, relationships, queries and migrations.
 | Product | Products available for purchase |
 | Category | Product classifications |
 | ProductImage | Images associated with products |
-| ImageFeature | Extracted ResNet50 feature representations |
+| ImageFeature | Extracted 384-D DINOv2 CLS-token feature vectors (`vector(384)`) |
 | Cart | User shopping cart |
 | CartItem | Products and quantities inside a cart |
 | Order | Customer orders |
@@ -616,23 +589,18 @@ Django ORM will manage database models, relationships, queries and migrations.
 
 ### ImageFeature
 
-The ImageFeature entity is particularly important for the CBIR engine.
-
-It associates an image with its extracted ResNet50 feature vector.
-
-Conceptually, it contains:
+The `ImageFeature` entity (`apps.image_processing.models.ImageFeature`) associates each `ProductImage` with its extracted 384-D DINOv2 feature vector stored via `pgvector`.
 
 | Attribute | Description |
 |---|---|
-| id | Feature record identifier |
-| product_image | Associated product image |
-| feature_vector | 2048-dimensional numerical representation |
-| model_name | Feature extraction model, e.g. ResNet50 |
-| created_at | Extraction timestamp |
-
-Feature vectors can initially be stored using an appropriate serialized numerical representation in PostgreSQL.
-
-FAISS or a specialized vector database can be considered later if the catalog becomes sufficiently large.
+| `id` | Feature record identifier |
+| `product_image` | One-to-one reference to `products.ProductImage` |
+| `embedding` | L2-normalized `vector(384)` (`pgvector.django.VectorField`) |
+| `model_id` | Feature extraction model ID (`facebook/dinov2-small`) |
+| `embedding_dim` | Embedding dimension (`384`) |
+| `preprocessing_version` | Preprocessing pipeline version tag |
+| `image_checksum` | SHA-256 digest of image bytes to skip unchanged re-indexing |
+| `extracted_at` | Extraction timestamp |
 
 ### Simplified Relationships
 
@@ -707,21 +675,28 @@ Django receives the file, executes the CBIR pipeline, and returns the matching p
 
 ```json
 {
-    "query_image": "/media/search/query.jpg",
+    "model": "facebook/dinov2-small",
+    "embedding_dim": 384,
+    "search_time": 0.042,
+    "count": 2,
+    "query_image": {
+        "filename": "query.jpg",
+        "format": "JPEG",
+        "width": 640,
+        "height": 640,
+        "size_bytes": 41280
+    },
     "results": [
         {
+            "rank": 1,
             "product_id": 1,
             "name": "Nike Shoes",
+            "slug": "nike-shoes-1",
             "price": "120.00",
-            "similarity_score": 0.94,
-            "image": "/media/products/nike.jpg"
-        },
-        {
-            "product_id": 2,
-            "name": "Adidas Shoes",
-            "price": "150.00",
-            "similarity_score": 0.87,
-            "image": "/media/products/adidas.jpg"
+            "image": "http://localhost:8000/media/products/1/nike.jpg",
+            "image_url": "http://localhost:8000/media/products/1/nike.jpg",
+            "similarity": 0.9412,
+            "similarity_score": 0.9412
         }
     ]
 }
@@ -760,7 +735,7 @@ DJANGO REST API
  |
  | Execute CBIR pipeline
  v
-RESNET50 + SIMILARITY SEARCH
+DINOV2 + PGVECTOR SIMILARITY SEARCH
  |
  | Retrieve matching products
  v
@@ -821,11 +796,27 @@ Important networking details:
 
 ### Persistent Storage
 
-Docker volumes will be used to preserve:
+Docker volumes preserve:
 
-- PostgreSQL database data.
-- Uploaded product images.
-- Other persistent application files when required.
+- PostgreSQL database data and `pgvector` embeddings (`postgres_data`).
+- Uploaded product images (`media_data`).
+- Hugging Face DINOv2 model cache (`hf_cache` mounted at `/root/.cache/huggingface`), avoiding model re-downloads across rebuilds.
+
+### CPU & Optional NVIDIA GPU Acceleration
+
+By default, `docker-compose.yml` runs safely on **CPU or auto-detected CUDA** (`CBIR_DEVICE=auto`):
+
+```bash
+docker compose up -d --build
+```
+
+If your host supports Docker NVIDIA GPU passthrough (e.g., Docker Desktop + WSL2 with an RTX 3050 GPU), start with the optional GPU override file:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+```
+
+If CUDA is unavailable or `CBIR_DEVICE=cpu` is set, the backend falls back automatically to CPU evaluation mode.
 
 ---
 
@@ -933,7 +924,23 @@ To freeze your current database records into a fresh fixture file:
 docker compose exec backend python manage.py dumpdata categories products --indent 2 -o /app/apps/products/fixtures/initial_products.json
 ```
 
-### 6. Create a Django Administrator
+### 6. Index Catalogue Images for DINOv2 Retrieval
+
+Extract and store 384-D DINOv2 embeddings in PostgreSQL for all existing `ProductImage` rows:
+
+```bash
+docker compose exec backend python manage.py index_product_images
+```
+
+To rebuild all embeddings (e.g., after updating extraction strategy):
+
+```bash
+docker compose exec backend python manage.py index_product_images --rebuild
+# or:
+docker compose exec backend python manage.py rebuild_image_embeddings
+```
+
+### 7. Create a Django Administrator
 
 Create a superuser to access the Django administration panel:
 
@@ -941,19 +948,19 @@ Create a superuser to access the Django administration panel:
 docker compose exec backend python manage.py createsuperuser
 ```
 
-### 7. Verify Database Contents
+### 8. Verify Database Contents & Embeddings
 
-To verify that the database and images are properly stored:
+To verify that the database, images, and 384-D embeddings are properly stored:
 
 ```bash
-# Verify product and category counts in PostgreSQL:
-docker compose exec db psql -U cbir_user -d cbir_ecommerce -c "SELECT (SELECT count(*) FROM categories_category) as categories, (SELECT count(*) FROM products_product) as products, (SELECT count(*) FROM products_productimage) as images;"
+# Verify product, category, image, and DINOv2 embedding counts in PostgreSQL:
+docker compose exec db psql -U cbir_user -d cbir_ecommerce -c "SELECT (SELECT count(*) FROM categories_category) as categories, (SELECT count(*) FROM products_product) as products, (SELECT count(*) FROM products_productimage) as images, (SELECT count(*) FROM image_processing_imagefeature) as features;"
 
 # Verify image files on disk:
 docker compose exec backend ls /app/media/products/
 ```
 
-### 8. Access the Application
+### 9. Access the Application
 
 | Service | URL |
 |---|---|
@@ -970,14 +977,17 @@ docker compose exec backend ls /app/media/products/
 
 The project will be tested at different levels.
 
-### Software Testing
+Run Django backend unit and integration tests (uses mocked tensors by default for fast CI runs):
 
-- Backend unit tests.
-- Frontend component tests.
-- API integration tests.
-- Database operation tests.
-- Image upload validation tests.
-- Docker environment testing.
+```bash
+docker compose exec backend python manage.py test apps.image_processing apps.search
+```
+
+Run the real-model DINOv2 inference smoke test (`facebook/dinov2-small`):
+
+```bash
+docker compose exec -e RUN_DINOV2_SMOKE_TEST=1 backend python manage.py test apps.image_processing.tests.RealDINOv2SmokeTest
+```
 
 ### CBIR Evaluation
 
@@ -990,7 +1000,7 @@ The retrieval system will be evaluated using information retrieval metrics.
 | Mean Average Precision (mAP) | Evaluates ranking quality across multiple queries |
 | Search Execution Time | Measures retrieval performance |
 
-The evaluation will help determine whether the ResNet50 feature representations provide effective visual product retrieval.
+The evaluation helps measure the effectiveness of DINOv2 ViT-S/14 CLS-token embeddings for visual product retrieval.
 
 ---
 
@@ -1033,18 +1043,15 @@ The project will be developed incrementally.
 
 ### Phase 4 — CBIR Implementation
 
-- [ ] Configure TensorFlow/Keras environment.
-- [ ] Load pretrained ResNet50.
-- [ ] Remove the classification head.
-- [ ] Configure Global Average Pooling.
-- [ ] Implement image preprocessing.
-- [ ] Implement 2048-dimensional feature extraction.
-- [ ] Generate feature vectors for catalog images.
-- [ ] Store extracted feature vectors.
-- [ ] Implement cosine similarity.
-- [ ] Implement product retrieval and ranking.
-- [ ] Create image search API endpoint.
-- [ ] Integrate CBIR results into React.
+- [x] Configure PyTorch + Hugging Face Transformers environment.
+- [x] Load pretrained DINOv2 ViT-S/14 (`facebook/dinov2-small`).
+- [x] Implement official `AutoImageProcessor` + Pillow image preprocessing.
+- [x] Implement 384-dimensional CLS-token extraction + L2 normalization.
+- [x] Generate and store feature vectors in PostgreSQL (`pgvector` `vector(384)`).
+- [x] Implement batch indexing command (`index_product_images` / `rebuild_image_embeddings`).
+- [x] Implement cosine similarity and top-K retrieval (`TOP_K = 5`).
+- [x] Create image search API endpoint (`POST /api/search/image/`).
+- [x] Integrate real visual search API results into React.
 
 ### Phase 5 — Testing and Evaluation
 
@@ -1064,8 +1071,8 @@ The project will be developed incrementally.
 
 Potential extensions include:
 
-- Compare ResNet50 with MobileNetV2.
-- FAISS-based nearest-neighbor search for larger catalogs.
+- Compare DINOv2 ViT-S/14 with ViT-B/14 or SigLIP embeddings.
+- HNSW approximate nearest-neighbor indexing in `pgvector` for million-scale catalogs.
 - GPU acceleration where supported.
 - Advanced similarity ranking.
 - Search filtering by category and price.
@@ -1087,7 +1094,7 @@ Building a full-stack e-commerce platform using React, TypeScript, Django and Po
 
 **2. Computer Vision and Deep Learning**
 
-Using OpenCV and a pretrained ResNet50 model to extract visual feature representations from product images.
+Using Pillow, OpenCV, and a pretrained DINOv2 ViT-S/14 (`facebook/dinov2-small`) Vision Transformer to extract 384-D visual embeddings from product images.
 
 **3. Information Retrieval**
 
@@ -1106,12 +1113,12 @@ This project is developed as an academic and practical software engineering proj
 | Project | CBIR E-Commerce Platform |
 | Frontend | React + TypeScript |
 | Backend | Django + Django REST Framework |
-| Database | PostgreSQL |
-| Deep Learning | TensorFlow / Keras |
-| Feature Extraction | ResNet50 |
-| Image Processing | OpenCV + Pillow |
+| Database | PostgreSQL + `pgvector` |
+| Deep Learning | PyTorch + Hugging Face Transformers |
+| Feature Extraction | DINOv2 ViT-S/14 (`facebook/dinov2-small`, 384-D CLS) |
+| Image Processing | Pillow + OpenCV |
 | Numerical Computation | NumPy |
-| Similarity Search | scikit-learn |
+| Similarity Search | `pgvector` CosineDistance + NumPy fallback |
 | Containerization | Docker + Docker Compose |
 
 ---
