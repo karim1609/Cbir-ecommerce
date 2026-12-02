@@ -29,11 +29,11 @@ const SCAN_SAMPLES = [
     title: 'Luxury Chronograph Watch',
     category: 'Watches & Accessories',
     confidence: '99.2%',
-    featureDim: '2048-D Vector',
+    featureDim: '384-D Vector',
     latency: '34ms',
     image: 'https://images.unsplash.com/photo-1524805444758-089113d48a6d?w=600&q=80',
     tags: ['Polished Steel', 'Ceramic Bezel', 'Sapphire Glass'],
-    vectorSample: '[0.482, -0.194, 0.831, 0.052, ... +2044 dims]',
+    vectorSample: '[0.482, -0.194, 0.831, 0.052, ... +380 dims]',
     price: '$129.99',
     matchedName: "Women's Wrist Watch",
     matchedCategory: 'Womens Watches',
@@ -43,11 +43,11 @@ const SCAN_SAMPLES = [
     title: 'Designer Eau De Parfum',
     category: 'Fragrances & Beauty',
     confidence: '98.7%',
-    featureDim: '2048-D Vector',
+    featureDim: '384-D Vector',
     latency: '41ms',
     image: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?w=600&q=80',
     tags: ['Glass Flacon', 'Gold Neck', 'Amber Essence'],
-    vectorSample: '[0.127, 0.654, -0.412, 0.902, ... +2044 dims]',
+    vectorSample: '[0.127, 0.654, -0.412, 0.902, ... +380 dims]',
     price: '$89.99',
     matchedName: 'Dolce Shine Eau de Parfum',
     matchedCategory: 'Fragrances',
@@ -57,11 +57,11 @@ const SCAN_SAMPLES = [
     title: 'Crimson Athletic Sneaker',
     category: 'Footwear & Sports',
     confidence: '97.9%',
-    featureDim: '2048-D Vector',
+    featureDim: '384-D Vector',
     latency: '29ms',
     image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80',
     tags: ['Mesh Knit', 'Air Cushion', 'Crimson Red'],
-    vectorSample: '[0.891, -0.324, 0.119, -0.548, ... +2044 dims]',
+    vectorSample: '[0.891, -0.324, 0.119, -0.548, ... +380 dims]',
     price: '$159.00',
     matchedName: 'Nike Air Max Elite',
     matchedCategory: 'Shoes',
@@ -71,11 +71,11 @@ const SCAN_SAMPLES = [
     title: 'Emerald Velvet Armchair',
     category: 'Furniture & Living',
     confidence: '99.4%',
-    featureDim: '2048-D Vector',
+    featureDim: '384-D Vector',
     latency: '37ms',
     image: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600&q=80',
     tags: ['Velvet Fabric', 'Brass Accents', 'Nordic Curve'],
-    vectorSample: '[-0.231, 0.778, 0.541, 0.183, ... +2044 dims]',
+    vectorSample: '[-0.231, 0.778, 0.541, 0.183, ... +380 dims]',
     price: '$299.99',
     matchedName: 'Annibale Colombo Bed',
     matchedCategory: 'Furniture',
@@ -194,7 +194,7 @@ export default function HomePage() {
                 <span className="live-indicator-dot" />
                 <Sparkles size={14} className="text-warning" />
                 <span className="fw-semibold text-uppercase" style={{ fontSize: '0.78rem', letterSpacing: '0.08em' }}>
-                  Next-Gen Visual AI Engine · ResNet50
+                  Next-Gen Visual AI Engine · DINOv2 ViT-S/14
                 </span>
               </div>
 
@@ -209,7 +209,7 @@ export default function HomePage() {
               {/* Subtitle */}
               <p className="hero-description text-light-subtle mb-4">
                 Tired of guessing product names? Upload any screenshot, photo, or snapshot.
-                Our deep convolutional network maps <strong>2,048 visual dimensions</strong> to find the exact match in <strong>&lt;40ms</strong>.
+                Our vision transformer maps <strong>384 visual dimensions</strong> to find the exact match in <strong>&lt;40ms</strong>.
               </p>
 
               {/* Hero Search & Visual Search Bar */}
@@ -267,7 +267,7 @@ export default function HomePage() {
                 </div>
                 <div className="col-4">
                   <div className="stat-card p-3 rounded-3 text-center text-sm-start">
-                    <div className="stat-number fw-bold text-cyan">2,048-D</div>
+                    <div className="stat-number fw-bold text-cyan">384-D</div>
                     <div className="stat-label text-muted small">Deep Embeddings</div>
                   </div>
                 </div>
@@ -287,7 +287,7 @@ export default function HomePage() {
                 <div className="scanner-hud-header d-flex align-items-center justify-content-between px-4 py-3">
                   <div className="d-flex align-items-center gap-2">
                     <span className="scanner-pulse-dot" />
-                    <span className="fw-mono text-cyan small fw-bold">RESNET-50 NEURAL RETRIEVAL</span>
+                    <span className="fw-mono text-cyan small fw-bold">DINOV2 VIT-S/14 NEURAL RETRIEVAL</span>
                   </div>
                   <div className="d-flex align-items-center gap-2">
                     <span className="badge bg-dark-subtle text-light border border-secondary font-monospace" style={{ fontSize: '0.75rem' }}>
@@ -409,7 +409,7 @@ export default function HomePage() {
                 Experience Visual Retrieval in Action
               </h2>
               <p className="text-muted lead fs-6">
-                Click any sample query image below to watch the ResNet50 neural pipeline isolate visual features and retrieve nearest catalog neighbors in real-time.
+                Click any sample query image below to watch the DINOv2 ViT-S/14 pipeline isolate visual features and retrieve nearest catalog neighbors in real-time.
               </p>
             </div>
           </div>
@@ -481,7 +481,7 @@ export default function HomePage() {
                   {playgroundScanning ? (
                     <div className="text-center py-5">
                       <div className="spinner-border text-primary mb-3" style={{ width: '3rem', height: '3rem' }} />
-                      <h6 className="fw-bold text-dark">Extracting 2048-D Tensor...</h6>
+                      <h6 className="fw-bold text-dark">Extracting 384-D CLS Token...</h6>
                       <p className="text-muted small mb-0">Computing cosine distances across database</p>
                     </div>
                   ) : (
@@ -537,7 +537,7 @@ export default function HomePage() {
                           <div className="col-4">
                             <div className="p-2 bg-white rounded border">
                               <small className="text-muted d-block">Embedding</small>
-                              <strong className="text-primary small">2048 float32</strong>
+                              <strong className="text-primary small">384 float32</strong>
                             </div>
                           </div>
                           <div className="col-4">
@@ -699,16 +699,16 @@ export default function HomePage() {
               {
                 step: '02',
                 icon: Cpu,
-                title: 'ResNet50 Deep Feature Extraction',
-                desc: 'A 50-layer deep residual network extracts hierarchical feature representations across multi-scale convolutions.',
-                tech: 'Pre-trained ResNet-50',
+                title: 'DINOv2 ViT-S/14 Feature Extraction',
+                desc: 'A Vision Transformer (ViT-S/14) extracts self-supervised visual representations using its 384-D CLS token.',
+                tech: 'facebook/dinov2-small',
               },
               {
                 step: '03',
                 icon: Layers,
-                title: '2,048-D Vector Embeddings',
-                desc: 'The Global Average Pooling layer produces a compact 2,048-dimensional dense vector representing the product image.',
-                tech: 'Dense Float32 Vector',
+                title: '384-D Vector Embeddings',
+                desc: 'The L2-normalized CLS token produces a compact 384-dimensional dense vector persisted in PostgreSQL pgvector.',
+                tech: 'pgvector(384)',
               },
               {
                 step: '04',
@@ -798,7 +798,7 @@ export default function HomePage() {
                   </div>
                   <div>
                     <h6 className="fw-bold text-dark mb-1">Pixel-Level Understanding</h6>
-                    <p className="text-muted small mb-0">ResNet50 parses texture, silhouette, and subtle hue gradients directly.</p>
+                    <p className="text-muted small mb-0">DINOv2 parses texture, silhouette, and subtle hue gradients directly.</p>
                   </div>
                 </div>
                 <div className="d-flex align-items-start gap-3">
@@ -847,12 +847,12 @@ export default function HomePage() {
                   <div className="comparison-card comparison-good p-4 rounded-4 h-100 text-white shadow-lg">
                     <div className="d-flex align-items-center justify-content-between mb-3">
                       <span className="badge bg-success text-white fw-bold">CBIR AI</span>
-                      <small className="text-white-50">ResNet50 Engine</small>
+                      <small className="text-white-50">DINOv2 Engine</small>
                     </div>
                     <h5 className="fw-bold text-white mb-3">Visual Feature Matching</h5>
                     <ul className="list-unstyled d-flex flex-column gap-2 text-white-50 small mb-4">
                       <li>✅ Just snap a photo or drop image</li>
-                      <li>✅ 2,048-dim deep convolutional map</li>
+                      <li>✅ 384-dim DINOv2 CLS embedding</li>
                       <li>✅ Matches style, color & texture</li>
                       <li>✅ Ranked by mathematical similarity</li>
                       <li>⚡ Instant match in &lt;40ms</li>
@@ -875,7 +875,7 @@ export default function HomePage() {
         <div className="container">
           <div className="row g-4 text-center">
             {[
-              { icon: Zap, title: 'AI-Powered Search', desc: 'ResNet50 deep learning retrieval' },
+              { icon: Zap, title: 'AI-Powered Search', desc: 'DINOv2 ViT-S/14 visual retrieval' },
               { icon: Truck, title: 'Free Global Shipping', desc: 'On all orders over $50' },
               { icon: ShieldCheck, title: '100% Secure Checkout', desc: 'Encrypted token authentication' },
               { icon: RefreshCw, title: '30-Day Easy Returns', desc: 'Hassle-free money back guarantee' },
