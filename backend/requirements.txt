@@ -1,5 +1,6 @@
 Django>=5.2,<6.0
 djangorestframework
+djangorestframework-simplejwt>=5.3,<6.0
 django-cors-headers
 psycopg[binary]
 pgvector>=0.3.6,<0.5
