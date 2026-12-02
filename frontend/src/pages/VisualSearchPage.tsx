@@ -66,7 +66,7 @@ export default function VisualSearchPage() {
       }}>
         <div className="container">
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.15)', borderRadius: 999, padding: '6px 16px', marginBottom: '1rem', fontSize: '0.85rem' }}>
-            <Cpu size={14} /> Powered by ResNet50 Deep Learning
+            <Cpu size={14} /> Powered by DINOv2 ViT-S/14 Deep Learning
           </div>
           <h1 style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: '0.75rem' }}>Visual Product Search</h1>
           <p style={{ fontSize: '1.1rem', opacity: 0.85, maxWidth: 540, margin: '0 auto' }}>
@@ -135,7 +135,7 @@ export default function VisualSearchPage() {
                   <h5 className="fw-bold mb-3">How It Works</h5>
                   {[
                     { step: 1, icon: '📸', title: 'Upload Image', desc: 'Take or upload a product photo' },
-                    { step: 2, icon: '🧠', title: 'AI Analysis', desc: 'ResNet50 extracts 2048-D feature vectors' },
+                    { step: 2, icon: '🧠', title: 'AI Analysis', desc: 'DINOv2 extracts 384-D CLS-token embeddings' },
                     { step: 3, icon: '🎯', title: 'Find Similar', desc: 'Cosine similarity ranks matching products' },
                   ].map((item) => (
                     <div key={item.step} className="d-flex align-items-center gap-3 mb-3 text-start w-100" style={{ maxWidth: 360 }}>
@@ -149,7 +149,7 @@ export default function VisualSearchPage() {
                     </div>
                   ))}
                   <div style={{ marginTop: '1rem', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: '8px 16px', fontSize: '0.8rem', color: '#16a34a', fontWeight: 600 }}>
-                    ✓ Powered by ResNet50 · 2048-D Vectors · Cosine Similarity
+                    ✓ Powered by DINOv2 ViT-S/14 · 384-D Vectors · Cosine Similarity
                   </div>
                 </div>
               </div>
@@ -165,7 +165,7 @@ export default function VisualSearchPage() {
                     <Cpu size={28} className="text-primary" style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)' }} />
                   </div>
                   <h5 className="fw-bold mb-2">Analyzing Image...</h5>
-                  <p className="text-muted small">ResNet50 is extracting 2048-dimensional feature vectors</p>
+                  <p className="text-muted small">DINOv2 ViT-S/14 is extracting 384-dimensional feature embeddings</p>
                   <div style={{ width: '100%', maxWidth: 300, background: '#e2e8f0', borderRadius: 999, height: 6, overflow: 'hidden', marginTop: '1rem' }}>
                     <div style={{ height: '100%', background: 'linear-gradient(90deg, #2563eb, #7c3aed)', borderRadius: 999, animation: 'progress-anim 1.5s ease-in-out infinite alternate', width: '70%' }} />
                   </div>
