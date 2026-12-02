@@ -1,6 +1,6 @@
 # 📦 Products App — Data Models, Seeding & Persistence
 
-This module manages the product catalog and product images for the **CBIR E-Commerce Platform**. It provides models, migrations, persistent fixtures, and management commands to seed and restore the catalog data required by the Django backend and the ResNet50 visual retrieval engine.
+This module manages the product catalog and product images for the **CBIR E-Commerce Platform**. It provides models, migrations, persistent fixtures, and management commands to seed and restore the catalog data required by the Django backend and the **DINOv2 ViT-S/14** visual retrieval engine.
 
 ---
 
@@ -48,7 +48,7 @@ The repository includes a committed database fixture with all **24 categories** 
 ```bash
 docker compose exec backend python manage.py loaddata initial_products.json
 ```
-> **Note:** This populates the PostgreSQL database tables. For ResNet50 visual feature extraction, you also need the physical image files in your media folder.
+> **Note:** This populates the PostgreSQL database tables. For DINOv2 visual feature extraction, you also need the physical image files in your media folder (`index_product_images` will then extract their 384-D embeddings).
 
 #### Option B: Fresh One-Time Seed & Local Image Download
 Fetches the catalog once from DummyJSON, creates all categories, products, and **downloads all physical image files directly to the local media volume**:
@@ -81,11 +81,11 @@ This module relies on two persistent Docker volumes defined in `docker-compose.y
                                 │
                         [ Django Backend ]
                                 │
-                    [ ResNet50 Feature Extractor ]
+                    [ DINOv2 Feature Extractor ]
 ```
 
 * **`postgres_data`**: Preserves all categories, product records, foreign keys, and image metadata across `docker compose down` and `docker compose up`.
-* **`media_data`**: Preserves the actual downloaded binary image files in `/app/media/products/`. ResNet50 feature extraction operates directly on these local files.
+* **`media_data`**: Preserves the actual downloaded binary image files in `/app/media/products/`. DINOv2 feature extraction operates directly on these local files.
 
 ---
 
