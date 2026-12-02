@@ -14,9 +14,10 @@ export async function getProducts(filters: ProductFilters = {}): Promise<Paginat
     if (filters.page) params.page = filters.page;
     if (filters.pageSize) params.pageSize = filters.pageSize;
     if (filters.category) params.category = filters.category;
-    if (filters.search) params.search = filters.search;
+    if (filters.search?.trim()) params.search = filters.search.trim();
     if (filters.minPrice !== undefined) params.minPrice = filters.minPrice;
     if (filters.maxPrice !== undefined) params.maxPrice = filters.maxPrice;
+    if (filters.rating !== undefined) params.rating = filters.rating;
     if (filters.inStock) params.inStock = true;
     if (filters.sortBy) params.sortBy = filters.sortBy;
 
