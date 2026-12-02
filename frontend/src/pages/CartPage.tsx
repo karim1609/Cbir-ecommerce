@@ -1,20 +1,31 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Trash2, Plus, Minus, ShoppingBag, ArrowLeft, Shield } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import { formatPrice } from '../utils/helpers';
 
 export default function CartPage() {
   const { cart, removeItem, updateQuantity } = useCart();
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
 
   const shipping = cart.subtotal >= 50 ? 0 : 9.99;
   const grandTotal = cart.total + shipping;
+
+  const handleCheckout = () => {
+    if (isAuthenticated) {
+      navigate('/checkout');
+    } else {
+      navigate('/login', { state: { from: { pathname: '/checkout' } } });
+    }
+  };
 
   if (cart.items.length === 0) {
     return (
       <div className="container py-5 text-center" style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
         <ShoppingBag size={80} style={{ color: '#e2e8f0', marginBottom: '1.5rem' }} />
         <h2 className="fw-bold mb-2">Your cart is empty</h2>
-        <p className="text-muted mb-4">Looks like you haven't added anything yet.</p>
+        <p className="text-muted mb-4">Looks like you haven&apos;t added anything yet.</p>
         <Link to="/products" className="btn btn-primary btn-lg d-flex align-items-center gap-2" style={{ borderRadius: 12 }}>
           <ShoppingBag size={18} /> Start Shopping
         </Link>
@@ -122,13 +133,13 @@ export default function CartPage() {
             <button
               className="btn btn-primary w-100 py-3 fw-bold mb-3"
               style={{ borderRadius: 12, fontSize: '1.05rem' }}
-              onClick={() => alert('Checkout coming soon! Connect the Django backend to enable this feature.')}
+              onClick={handleCheckout}
             >
-              Proceed to Checkout
+              {isAuthenticated ? 'Proceed to Checkout' : 'Sign In to Checkout'}
             </button>
             <div className="d-flex align-items-center justify-content-center gap-2 text-muted small">
               <Shield size={14} />
-              <span>Secure checkout · SSL encrypted</span>
+              <span>Secure checkout · Server-verified pricing</span>
             </div>
           </div>
         </div>
