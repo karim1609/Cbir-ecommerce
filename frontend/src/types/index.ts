@@ -68,17 +68,54 @@ export interface Order {
   shipping: number;
   total: number;
   shippingAddress: Address;
+  payment?: Payment | null;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface Address {
   fullName: string;
+  phone?: string;
   street: string;
   city: string;
   state: string;
   postalCode: string;
   country: string;
+}
+
+export interface UserSession {
+  id: string;
+  ipAddress: string | null;
+  userAgent: string;
+  isActive: boolean;
+  isCurrent: boolean;
+  createdAt: string;
+  lastActivityAt: string;
+  expiresAt: string;
+}
+
+export interface Payment {
+  id: string;
+  paymentMethod: 'card' | 'cash_on_delivery' | 'stripe';
+  provider: string;
+  transactionId: string;
+  amount: number;
+  currency: string;
+  status: 'pending' | 'succeeded' | 'failed' | 'refunded';
+  cardBrand: string;
+  cardLast4: string;
+  failureReason: string;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface CheckoutPayload {
+  shippingAddress: Address & { phone: string };
+  paymentMethod: 'card' | 'cash_on_delivery';
+  cardBrand?: string;
+  cardLast4?: string;
+  simulateOutcome?: 'succeed' | 'fail';
+  items?: { productId: number; quantity: number }[];
 }
 
 export interface User {
