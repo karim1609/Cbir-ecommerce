@@ -13,6 +13,7 @@ interface AuthContextValue {
   register: (data: RegisterData) => Promise<void>;
   updateUser: (data: Partial<User>) => Promise<void>;
   updateProfile: (data: Partial<User>) => Promise<void>;
+  deleteAccount: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -23,13 +24,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const storedToken = localStorage.getItem('cbir_token');
-    const storedUser = localStorage.getItem('cbir_user');
-    if (storedToken && storedUser) {
-      setToken(storedToken);
-      setUser(JSON.parse(storedUser) as User);
-    }
-    setIsLoading(false);
+    let active = true;
+    authService
+      .refreshSession()
+      .then((result) => {
+        if (!active) return;
+        if (result) {
+          setUser(result.user);
+          setToken(result.token);
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = useCallback(async (credentials: LoginCredentials) => {
@@ -55,6 +65,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(updated);
   }, []);
 
+  const deleteAccount = useCallback(async () => {
+    await authService.deleteAccount();
+    setUser(null);
+    setToken(null);
+  }, []);
+
   return (
     <AuthContext.Provider
       value={{
@@ -67,6 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         register,
         updateUser,
         updateProfile: updateUser,
+        deleteAccount,
       }}
     >
       {children}
